@@ -1,0 +1,32 @@
+# Moss Inference Hackathon 2027 - working notes
+
+## Platform facts (pulled from the HiDevs API 24 Dec 16:15 IST)
+- Registered: adityakulkarnicoding@gmail.com, HiDevs, Bengaluru, solo, no fee.
+- Tracks (PS selection = the track; no curated per-track PS published): Voice AI, Personal Agents, Long-Horizon Agents.
+- Milestones (IST): kickoff + PS selection 24 Dec 21:00 | Architecture & PRD 24 Dec -> 3 Jan 23:59 | Moss credits 5 Jan | Build sprint + 200ms Lab 8 Jan | Dr Agent feedback 10 Jan | submissions close 22 Jan 23:59 | Demo Day 24 Jan, AI House Bengaluru.
+- Submission schema: participation_type, team name, project title, track, GitHub repo URL, working demo URL, architecture/PRD URL, demo video URL, solution summary with measured latency/TTFT.
+- Judging: Speed (how quickly the agent begins responding), Action Layer (right tools/next steps from context), Usefulness (high-value problem), Execution (working demo, measured latency, UX impact).
+- Special awards: Best use case of Moss, Best Architecture & PRD, Best Presentation & Demo, storytelling video.
+- Prize pool stated inconsistently (Rs 50,000 on the page, Rs 1,50,000 cash+credits in the API/email) - do not quote a figure.
+
+## Moss account
+- Created 24 Dec 16:22 IST via Google SSO (adityakulkarnicoding@gmail.com), phone 2FA on +91 8010187326.
+- Workspace: My first project (project id in /workspace/moss/.env). Free Developer plan: $10 signup credits, no card.
+- Credentials live in /workspace/moss/.env (never printed, never committed).
+
+## Measured latency (from this sandbox, 24 Dec 16:23 IST)
+- Cold first call (TLS + first request): 1268 ms TTFT.
+- Warm connection, repeated identical prompt (reply cache): ~50 ms.
+- Warm connection, 6 unique prompts, short instruction, no indexes: median 111 ms TTFT (min 109, max 117), cached_tokens 0.
+- So sub-200ms is real and reachable; the cold-connection penalty is the thing to engineer away (keep the client warm, prewarm on page load).
+
+## Architecture direction (draft, concept pending kickoff)
+- Server holds a Moss client: load_index(long-term knowledge) once at boot -> in-process sub-10ms retrieval; client.session(conversation) for short-term memory.
+- One inference call per turn to moss/fastlane-1, streamed; measure TTFT server-side and show it in the UI.
+- Retrieval measured separately (in-process) and shown as its own number.
+
+## Measured local search (24 Dec 16:24 IST, @moss-js/moss 1.30.0, Node 22)
+- createIndex 60 docs (moss-minilm): 3.9 s (async job, one-off).
+- loadIndex: 2.6 s (must happen at server boot / page prewarm, not per request).
+- query (in-process, after load), topK 3: 9.1 ms, 3.6 ms, 4.1 ms -> the sub-10ms claim holds.
+- Plan: one knowledge index loaded at boot; per-conversation session for short-term memory; one streamed moss/fastlane-1 call per turn; TTFT and retrieval measured separately and shown in the UI.
