@@ -1,0 +1,30 @@
+{
+  "business": {"name": "Coolair Services", "city": "Bengaluru", "hours": "08:00-21:00 daily", "phone": "+91 80 4000 1234"},
+  "zones": [
+    {"id":"z1","name":"Indiranagar","pincodes":["560038","560008"],"techs":["t1","t3"]},
+    {"id":"z2","name":"Whitefield","pincodes":["560066","560048"],"techs":["t2"]},
+    {"id":"z3","name":"Jayanagar","pincodes":["560041","560011"],"techs":["t3","t4"]}
+  ],
+  "technicians": [
+    {"id":"t1","name":"Ramesh","skills":["ac","fridge"],"shift":"09:00-18:00"},
+    {"id":"t2","name":"Suresh","skills":["ac","washing_machine"],"shift":"10:00-19:00"},
+    {"id":"t3","name":"Mahesh","skills":["plumbing","ac"],"shift":"08:00-17:00"},
+    {"id":"t4","name":"Ganesh","skills":["electrical","plumbing"],"shift":"11:00-20:00"}
+  ],
+  "services": [
+    {"id":"ac_service","name":"AC service (per unit)","skill":"ac","base_price":599,"duration_min":60},
+    {"id":"ac_gas","name":"AC gas refill","skill":"ac","base_price":2499,"duration_min":90},
+    {"id":"ac_install","name":"AC installation","skill":"ac","base_price":1499,"duration_min":120},
+    {"id":"fridge_repair","name":"Refrigerator repair","skill":"fridge","base_price":799,"duration_min":75},
+    {"id":"wm_repair","name":"Washing machine repair","skill":"washing_machine","base_price":699,"duration_min":60},
+    {"id":"plumbing_leak","name":"Leak repair","skill":"plumbing","base_price":499,"duration_min":45},
+    {"id":"electrical_fault","name":"Electrical fault visit","skill":"electrical","base_price":549,"duration_min":60}
+  ],
+  "policy": [
+    "Visits are charged a Rs 199 inspection fee, waived if the repair is approved the same day.",
+    "Gas refills carry a 90-day warranty; compressors carry 12 months.",
+    "Same-day slots before 6pm are Rs 300 extra on weekdays.",
+    "We do not service units older than 12 years; the technician will advise replacement.",
+    "Payment on completion by cash or UPI; no advance for repairs under Rs 5,000."
+  ]
+}

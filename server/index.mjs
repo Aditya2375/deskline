@@ -1,0 +1,62 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import { ensureIndex, indexStatus, PROJECT_ID } from './moss.mjs'
+import { runTurn } from './agent.mjs'
+import { board, services, zones, policy, business } from './state.mjs'
+
+const PORT = process.env.PORT || 8787
+const ROOT = new URL('../public/', import.meta.url).pathname
+
+function seedDocs () {
+  const docs = []
+  for (const s of services) docs.push({ id: `svc-${s.id}`, text: `${s.name}. Service id ${s.id}. Base price Rs ${s.base_price}. Typical duration ${s.duration_min} minutes. Skill required: ${s.skill}.`, metadata: { kind: 'service', id: s.id } })
+  policy.forEach((p, i) => docs.push({ id: `policy-${i}`, text: p, metadata: { kind: 'policy' } }))
+  for (const z of zones) docs.push({ id: `zone-${z.id}`, text: `Coverage area ${z.name}, pincodes ${z.pincodes.join(', ')}.`, metadata: { kind: 'zone', id: z.id } })
+  docs.push({ id: 'biz', text: `${business.name}, ${business.city}. Open ${business.hours}. Phone ${business.phone}.`, metadata: { kind: 'business' } })
+  return docs
+}
+
+export async function prewarm () {
+  const ms = await ensureIndex(seedDocs())
+  return { indexReady: indexStatus(), ms }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`)
+  if (url.pathname === '/api/prewarm') {
+    try { const r = await prewarm(); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)) }
+    catch (e) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e.message })) }
+    return
+  }
+  if (url.pathname === '/api/board') {
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(board())); return
+  }
+  if (url.pathname === '/api/meta') {
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ business, services, zones, indexReady: indexStatus() })); return
+  }
+  if (url.pathname === '/api/turn' && req.method === 'POST') {
+    let body = ''
+    for await (const c of req) body += c
+    let payload; try { payload = JSON.parse(body) } catch { payload = {} }
+    const text = (payload.text || '').toString().slice(0, 1000)
+    const history = Array.isArray(payload.history) ? payload.history.slice(-8) : []
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' })
+    const send = (o) => res.write(`data: ${JSON.stringify(o)}\n\n`)
+    const input = [...history.map(h => ({ role: h.role, content: h.content })), { role: 'user', content: text }]
+    try {
+      const out = await runTurn({ input, onEvent: send })
+      send({ type: 'final', text: out.text, ttft: out.ttft })
+    } catch (e) { send({ type: 'error', message: e.message }) }
+    res.end(); return
+  }
+  const file = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, ''))
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); res.end('not found'); return }
+    const ext = path.extname(file)
+    const type = ext === '.html' ? 'text/html' : ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'application/octet-stream'
+    res.writeHead(200, { 'Content-Type': type }); res.end(data)
+  })
+})
+
+if (process.argv.includes('--serve')) server.listen(PORT, () => console.log(`deskline on :${PORT} project ${PROJECT_ID.slice(0, 8)}`))
