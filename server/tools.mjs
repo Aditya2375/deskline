@@ -26,10 +26,17 @@ export function runTool (name, args) {
     case 'book_job': {
       const zone = zoneFor(args.pincode)
       if (!zone) return { error: 'out_of_zone' }
-      return book({ ...args, zoneId: zone.id, name: args.name || 'Caller' })
+      return book({
+        phone: args.phone || args.caller || '',
+        name: args.name || 'Caller',
+        address: args.address || '',
+        serviceId: args.service_id || args.serviceId,
+        techId: args.tech_id || args.techId,
+        day: args.day, start: args.start, zoneId: zone.id
+      })
     }
-    case 'reschedule_job': return reschedule({ jobId: args.job_id, day: args.day, start: args.start })
-    case 'dispatch_technician': return dispatch({ jobId: args.job_id })
+    case 'reschedule_job': return reschedule({ jobId: args.job_id || args.jobId, day: args.day, start: args.start })
+    case 'dispatch_technician': return dispatch({ jobId: args.job_id || args.jobId })
     case 'lookup_customer': {
       const c = customer(args.phone)
       return c ? { known: true, ...c } : { known: false }

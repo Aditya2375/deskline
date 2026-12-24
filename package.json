@@ -1,15 +1,21 @@
 {
-  "name": "moss",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "deskline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voice front desk for home-services businesses, built on Moss Inference",
+  "type": "module",
+  "main": "server/index.mjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server/index.mjs --serve",
+    "dev": "node server/index.mjs --serve",
+    "bench": "node bench/ttft.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
   "dependencies": {
-    "@moss-js/moss": "^1.30.0"
+    "@moss-js/moss": "^1.30.0",
+    "puppeteer-core": "^23.11.1"
   }
 }

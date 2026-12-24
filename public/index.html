@@ -95,7 +95,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id)
-const state = { history: [], busy: false, asrStart: 0, recognition: null, listening: false }
+const state = { history: [], busy: false, asrStart: 0, recognition: null, listening: false, caller: '+918010187326' }
 
 function addTurn (who, text) {
   const el = document.createElement('div')
@@ -179,7 +179,7 @@ async function send (text) {
     const res = await fetch('/api/turn', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, history: state.history })
+      body: JSON.stringify({ text, history: state.history, caller: state.caller })
     })
     const reader = res.body.getReader()
     const dec = new TextDecoder()
@@ -200,6 +200,7 @@ async function send (text) {
           chip(ev.name + ' → ' + brief, bad)
           if (['book_job', 'reschedule_job', 'dispatch_technician'].includes(ev.name)) setTimeout(refreshBoard, 400)
         }
+        else if (ev.type === 'retrieval') { setLat('ret', ev.ms); if (ev.docs && ev.docs.length) chip('retrieved ' + ev.docs.length + ' passages in ' + ev.ms + ' ms') }
         else if (ev.type === 'latency') { ttft = ev.ttft; setLat('ttft', ev.ttft) }
         else if (ev.type === 'final') {
           flushSentences('', true)

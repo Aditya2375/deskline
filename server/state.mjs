@@ -45,11 +45,13 @@ export function quote ({ serviceId, zoneId, urgency }) {
 }
 
 export function book ({ phone, name, address, serviceId, zoneId, day, start, techId }) {
-  const svc = services.find(s => s.id === serviceId)
+  const svc = services.find(s => s.id === serviceId || s.id === String(serviceId || '').toLowerCase())
   const tech = technicians.find(t => t.id === techId)
   if (!svc || !tech) return { error: 'unknown service or technician' }
   const clash = [...jobs.values()].find(j => j.techId === techId && j.day === day && j.start === start)
   if (clash) return { error: 'slot taken', alternatives: slotsFor({ serviceId, zoneId, day }) }
+  const dup = [...jobs.values()].find(j => j.phone && phone && j.phone === phone && j.day === day && j.start === start)
+  if (dup) return { ...dup, already_booked: true }
   const id = `J${String(seq++).padStart(4, '0')}`
   const job = { id, phone, name, address, serviceId, serviceName: svc.name, zoneId, day, start, techId, techName: tech.name, status: 'booked', price: svc.base_price, createdAt: new Date().toISOString() }
   jobs.set(id, job)

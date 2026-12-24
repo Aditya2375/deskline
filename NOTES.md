@@ -30,3 +30,9 @@
 - loadIndex: 2.6 s (must happen at server boot / page prewarm, not per request).
 - query (in-process, after load), topK 3: 9.1 ms, 3.6 ms, 4.1 ms -> the sub-10ms claim holds.
 - Plan: one knowledge index loaded at boot; per-conversation session for short-term memory; one streamed moss/fastlane-1 call per turn; TTFT and retrieval measured separately and shown in the UI.
+
+## End-to-end verified in a real browser (24 Dec 23:33 IST, headless Chrome)
+- Two-turn Hinglish call: quote from the price book, real slots, booking written to the board (J0001), technician named, memory lookup fired.
+- Measured on that run: retrieval 8.5-17.1 ms in-process, first token 108-440 ms depending on whether the turn called tools, total turn 1.4-2.2 s including tool rounds.
+- Bugs found and fixed tonight: tool argument names did not map to the state layer (book_job always failed), pre-tool preamble was duplicated in the transcript, and a repeated booking created a second job (now idempotent on phone+slot).
+- Open design tension: holding the first step's text until tool calls resolve keeps the transcript clean but pushes perceived first audio out on tool turns. Next: speak a short filler immediately, then the answer.
