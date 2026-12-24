@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deskline — voice front desk</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #14181d; --panel2: #1a1f26; --line: #262d36;
+    --ink: #e8edf3; --dim: #8b97a6; --accent: #4ade80; --accent2: #38bdf8;
+    --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid var(--line); background: #0e1116; position: sticky; top: 0; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.01em; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+  .dot.ok { background: var(--accent); box-shadow: 0 0 0 3px rgba(74,222,128,.15); }
+  .dot.warm { background: var(--warn); }
+  .meta { color: var(--dim); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(320px,.85fr); gap: 16px; padding: 16px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .panel h2 { margin: 0; padding: 12px 16px; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); font-weight: 600; }
+  .call { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  .callrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+  button:hover { border-color: #39424e; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #talk { background: linear-gradient(180deg,#1f7a4d,#155e3b); border-color: #2a8f5b; font-weight: 650; padding: 14px 22px; font-size: 16px; }
+  #talk.live { background: linear-gradient(180deg,#7f1d1d,#5b1414); border-color: #a33; }
+  #typed { flex: 1 1 220px; min-width: 180px; background: #0f1318; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; color: var(--ink); font: inherit; }
+  .lat { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .lat div { background: #0f1318; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .lat span { display: block; color: var(--dim); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .lat b { font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .transcript { padding: 8px 16px 16px; max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+  .turn { max-width: 92%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; }
+  .turn.caller { align-self: flex-end; background: #1d2a3a; border: 1px solid #26384d; }
+  .turn.agent { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line); }
+  .turn .who { display: block; font-size: 11px; color: var(--dim); margin-bottom: 3px; letter-spacing: .05em; text-transform: uppercase; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
+  .chip { font-size: 12px; color: #cfe8d8; background: #12211a; border: 1px solid #1f3a2b; border-radius: 999px; padding: 4px 10px; }
+  .chip.err { color: #ffd7d7; background: #241417; border-color: #3d2126; }
+  #board { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; max-height: 62vh; overflow: auto; }
+  .job { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .job .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .job .id { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12px; }
+  .job .svc { font-weight: 620; }
+  .job .sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+  .pill.booked { color: #cfe8d8; border-color: #234a33; background: #10231a; }
+  .pill.dispatched { color: #cfe4ff; border-color: #1f3a5c; background: #0f1d2e; }
+  .empty { color: var(--dim); font-size: 13px; padding: 8px 4px; }
+  footer { color: var(--dim); font-size: 12px; text-align: center; padding: 8px 16px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span id="statusdot" class="dot"></span> Deskline <span class="meta" id="biz"></span></div>
+  <div class="meta" id="indexstate">index: —</div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Call</h2>
+    <div class="call">
+      <div class="callrow">
+        <button id="talk">Start call</button>
+        <input id="typed" placeholder="Or type what the caller says…" autocomplete="off" />
+        <button id="send">Send</button>
+        <button id="replay" title="Runs a scripted call through the same agent">Replay demo call</button>
+      </div>
+      <div class="lat">
+        <div><span>ASR final</span><b id="l-asr">—</b></div>
+        <div><span>Retrieval</span><b id="l-ret">—</b></div>
+        <div><span>First token</span><b id="l-ttft">—</b></div>
+        <div><span>Total</span><b id="l-total">—</b></div>
+      </div>
+    </div>
+    <div class="transcript" id="transcript"></div>
+    <div class="tools" id="tools"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Dispatch board</h2>
+    <div id="board"><div class="empty">No jobs yet.</div></div>
+  </section>
+</main>
+
+<footer>Every number on this screen is measured on the current turn: retrieval runs in-process on a loaded Moss index, the first token comes from <code>moss/fastlane-1</code>.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const state = { history: [], busy: false, asrStart: 0, recognition: null, listening: false }
+
+function addTurn (who, text) {
+  const el = document.createElement('div')
+  el.className = 'turn ' + who
+  el.innerHTML = `<span class="who">${who === 'caller' ? 'Caller' : 'Deskline'}</span>`
+  el.appendChild(document.createTextNode(text))
+  $('transcript').appendChild(el)
+  $('transcript').scrollTop = $('transcript').scrollHeight
+  return el
+}
+
+function chip (label, bad) {
+  const el = document.createElement('span')
+  el.className = 'chip' + (bad ? ' err' : '')
+  el.textContent = label
+  $('tools').appendChild(el)
+}
+
+function setLat (k, v) { $('l-' + k).textContent = v == null ? '—' : (typeof v === 'number' ? v.toFixed(0) + ' ms' : v) }
+
+async function boot () {
+  try {
+    const meta = await (await fetch('/api/meta')).json()
+    $('biz').textContent = '· ' + meta.business.name + ', ' + meta.business.city
+    $('indexstate').textContent = 'index: ' + (meta.indexReady ? 'loaded' : 'warming…')
+    if (!meta.indexReady) {
+      const r = await (await fetch('/api/prewarm')).json()
+      $('indexstate').textContent = 'index: ' + (r.indexReady ? 'loaded in ' + r.ms + ' ms' : 'not ready')
+      $('statusdot').className = 'dot ok'
+    } else { $('statusdot').className = 'dot ok' }
+  } catch (e) { $('indexstate').textContent = 'index: offline' }
+  refreshBoard()
+}
+
+async function refreshBoard () {
+  try {
+    const b = await (await fetch('/api/board')).json()
+    const jobs = b.jobs || []
+    if (!jobs.length) { $('board').innerHTML = '<div class="empty">No jobs yet.</div>'; return }
+    $('board').innerHTML = jobs.slice().reverse().map(j => `
+      <div class="job">
+        <div class="top"><span class="svc">${j.serviceName}</span><span class="pill ${j.status}">${j.status}</span></div>
+        <div class="sub">${j.name || 'Caller'} · ${j.address || ''} · ${j.day} ${j.start}</div>
+        <div class="sub">${j.techName} · Rs ${j.price} · <span class="id">${j.id}</span></div>
+      </div>`).join('')
+  } catch {}
+}
+
+async function speakStream (text) {
+  // Speak completed sentences as they stream in.
+  if (!('speechSynthesis' in window)) return
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = 'en-IN'
+  u.rate = 1.03
+  speechSynthesis.speak(u)
+}
+
+let speechBuf = ''
+function flushSentences (delta, final) {
+  speechBuf += delta
+  const parts = speechBuf.split(/(?<=[.!?।])\s+/)
+  if (final) { if (speechBuf.trim()) speakStream(speechBuf.trim()); speechBuf = ''; return }
+  while (parts.length > 1) {
+    const s = parts.shift().trim()
+    if (s) speakStream(s)
+  }
+  speechBuf = parts.join(' ')
+}
+
+async function send (text) {
+  if (!text || state.busy) return
+  state.busy = true
+  $('send').disabled = true
+  const t0 = performance.now()
+  addTurn('caller', text)
+  const agentEl = addTurn('agent', '')
+  const agentText = agentEl.lastChild
+  speechBuf = ''
+  let ttft = null
+  try {
+    const res = await fetch('/api/turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, history: state.history })
+    })
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let buf = ''
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      let i
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const raw = buf.slice(0, i).trim(); buf = buf.slice(i + 2)
+        if (!raw.startsWith('data:')) continue
+        let ev; try { ev = JSON.parse(raw.slice(5).trim()) } catch { continue }
+        if (ev.type === 'delta') { agentText.textContent += ev.text; flushSentences(ev.text, false) }
+        else if (ev.type === 'tool') {
+          const bad = ev.result && (ev.result.error)
+          const brief = bad ? ev.result.error : Object.keys(ev.result || {}).slice(0, 2).join(', ')
+          chip(ev.name + ' → ' + brief, bad)
+          if (['book_job', 'reschedule_job', 'dispatch_technician'].includes(ev.name)) setTimeout(refreshBoard, 400)
+        }
+        else if (ev.type === 'latency') { ttft = ev.ttft; setLat('ttft', ev.ttft) }
+        else if (ev.type === 'final') {
+          flushSentences('', true)
+          setLat('total', performance.now() - t0)
+          state.history.push({ role: 'user', content: text }, { role: 'assistant', content: ev.text })
+        }
+        else if (ev.type === 'error') { chip('error: ' + ev.message, true) }
+      }
+    }
+  } catch (e) { chip('network error', true) }
+  finally { state.busy = false; $('send').disabled = false; refreshBoard() }
+}
+
+$('send').onclick = () => { const t = $('typed').value.trim(); $('typed').value = ''; send(t) }
+$('typed').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('send').click() })
+
+$('talk').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+  if (!SR) { alert('This browser has no speech recognition. Use the text box.'); return }
+  if (state.listening) { state.recognition && state.recognition.stop(); return }
+  const rec = new SR()
+  rec.lang = 'en-IN'
+  rec.interimResults = true
+  rec.continuous = false
+  state.recognition = rec
+  state.listening = true
+  $('talk').classList.add('live')
+  $('talk').textContent = 'Listening… (tap to stop)'
+  if ('speechSynthesis' in window) speechSynthesis.cancel()
+  rec.onresult = (e) => {
+    let finalText = ''
+    for (const r of e.results) if (r.isFinal) finalText += r[0].transcript
+    const interim = e.results[e.results.length - 1][0].transcript
+    $('typed').value = interim
+    if (finalText) { $('typed').value = ''; setLat('asr', performance.now() - state.asrStart); send(finalText.trim()) }
+  }
+  rec.onstart = () => { state.asrStart = performance.now() }
+  rec.onend = () => { state.listening = false; $('talk').classList.remove('live'); $('talk').textContent = 'Start call' }
+  rec.onerror = () => { state.listening = false; $('talk').classList.remove('live'); $('talk').textContent = 'Start call' }
+  rec.start()
+}
+
+const SCRIPT = [
+  'Hi, mera AC kal se cooling nahi kar raha. Indiranagar, pincode 560038.',
+  'Haan kal shaam 6 baje theek hai, book kar do. Naam Aditya, 12th Main.',
+  'Ek baar confirm kar do aur technician ka naam bata do.'
+]
+$('replay').onclick = async () => {
+  $('replay').disabled = true
+  for (const line of SCRIPT) { await send(line); await new Promise(r => setTimeout(r, 600)) }
+  $('replay').disabled = false
+}
+
+boot()
+</script>
+</body>
+</html>
