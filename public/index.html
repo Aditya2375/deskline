@@ -129,6 +129,7 @@ async function boot () {
     } else { $('statusdot').className = 'dot ok' }
   } catch (e) { $('indexstate').textContent = 'index: offline' }
   refreshBoard()
+  setInterval(refreshBoard, 3000)
 }
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -170,6 +171,7 @@ function flushSentences (delta, final) {
 
 async function send (text) {
   if (!text || state.busy) return
+  if ('speechSynthesis' in window) speechSynthesis.cancel()
   state.busy = true
   $('send').disabled = true
   const t0 = performance.now()
