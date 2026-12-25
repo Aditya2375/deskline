@@ -59,3 +59,6 @@ The HiDevs Architecture Copilot returned "Network issue. Please refresh the page
 - Fixed: load the memory index at boot, keep a per-process fast path for the caller just written, and fall back to the cloud index otherwise.
 - Verified across processes: a fresh server, a caller who booked in an earlier process, and the agent greets them by name and quotes the right service. That is the "it remembers me" moment the demo needs.
 - The scripted replay now spans two calls with a divider, so the memory moment happens in the demo without anyone having to call twice.
+
+## Cost check, 25 Dec 17:35 IST
+Moss usage after two days of heavy building and testing: $0.12 total (127 text queries, 463K inference tokens, 0.24 session minutes). The free $10 signup credit is not at risk; no card was ever attached.
