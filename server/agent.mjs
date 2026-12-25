@@ -1,6 +1,7 @@
 import { streamTurn, search } from './moss.mjs'
 import { toolDefs, runTool } from './tools.mjs'
 import { recall } from './memory.mjs'
+import { addTurn, recallFromCall } from './sessions.mjs'
 import { business, services, policy } from './state.mjs'
 
 const INSTRUCTIONS = `You are the phone receptionist for ${business.name}, a home-services business in ${business.city} (AC, refrigeration, washing machine, plumbing, electrical). You answer in the caller's language: Hinglish if they speak Hinglish, English if English.
@@ -28,7 +29,10 @@ export async function runTurn ({ input, onEvent, caller, cache = 'on' }) {
   let spoken = ''
   const lastUser = [...input].reverse().find(i => i.role === 'user')?.content || ''
   const hit = await search(lastUser, 4).catch(() => ({ docs: [], ms: null }))
-  onEvent({ type: 'retrieval', ms: hit.ms, docs: hit.docs.map(d => ({ id: d.id, text: (d.text || '').slice(0, 160), score: d.score })) })
+  const callRecall = await recallFromCall(caller, lastUser, 2)
+  if (caller) await addTurn(caller, 'caller', lastUser)
+  onEvent({ type: 'retrieval', ms: hit.ms, session_ms: callRecall.ms, docs: hit.docs.map(d => ({ id: d.id, text: (d.text || '').slice(0, 160), score: d.score })) })
+  const sessionBlock = callRecall.docs.length ? `\n\nEarlier in this same call:\n${callRecall.docs.map(d => '- ' + d).join('\n')}` : ''
   const knowledge = hit.docs.length
     ? `\n\nRelevant knowledge from the business index (use it, do not contradict it):\n${hit.docs.map(d => '- ' + d.text).join('\n')}`
     : ''
@@ -37,7 +41,7 @@ export async function runTurn ({ input, onEvent, caller, cache = 'on' }) {
     const mem = await recall(caller).catch(() => [])
     if (mem.length) callerLine += `\nWhat we already know about this caller: ${mem.map(d => d.text).join(' ')}`
   }
-  const instructions = INSTRUCTIONS + knowledge + callerLine
+  const instructions = INSTRUCTIONS + knowledge + sessionBlock + callerLine
   while (steps++ < 4) {
     const toolItems = []
     const hold = steps === 1
@@ -63,6 +67,7 @@ export async function runTurn ({ input, onEvent, caller, cache = 'on' }) {
     if (hold) { spoken += stepText; if (stepText) onEvent({ type: 'delta', text: stepText }) }
     break
   }
+  if (caller && spoken.trim()) await addTurn(caller, 'agent', spoken)
   if (!spoken.trim()) spoken = 'Ek second, main check karke batata hoon.'
   onEvent({ type: 'latency', ttft: box.ttft })
   return { text: spoken, ttft: box.ttft }
