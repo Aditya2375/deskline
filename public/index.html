@@ -55,6 +55,7 @@
   .pill.booked { color: #cfe8d8; border-color: #234a33; background: #10231a; }
   .pill.dispatched { color: #cfe4ff; border-color: #1f3a5c; background: #0f1d2e; }
   .empty { color: var(--dim); font-size: 13px; padding: 8px 4px; }
+  .divider { align-self: center; color: var(--dim); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; border-top: 1px dashed var(--line); padding-top: 10px; width: 100%; text-align: center; }
   footer { color: var(--dim); font-size: 12px; text-align: center; padding: 8px 16px 28px; }
 </style>
 </head>
@@ -250,9 +251,24 @@ const SCRIPT = [
   'Haan kal shaam 6 baje theek hai, book kar do. Naam Aditya, 12th Main.',
   'Ek baar confirm kar do aur technician ka naam bata do.'
 ]
+const SCRIPT_2 = [
+  'Hi, mera fridge bhi kharab ho gaya hai. Kal aa sakte ho?'
+]
+
+function newCall (label) {
+  state.history = []
+  const el = document.createElement('div')
+  el.className = 'divider'
+  el.textContent = label
+  $('transcript').appendChild(el)
+  $('transcript').scrollTop = $('transcript').scrollHeight
+}
+
 $('replay').onclick = async () => {
   $('replay').disabled = true
-  for (const line of SCRIPT) { await send(line); await new Promise(r => setTimeout(r, 600)) }
+  for (const line of SCRIPT) { await send(line); await new Promise(r => setTimeout(r, 500)) }
+  newCall('Call ended · second call from the same number')
+  for (const line of SCRIPT_2) { await send(line); await new Promise(r => setTimeout(r, 500)) }
   $('replay').disabled = false
 }
 

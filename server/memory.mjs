@@ -16,11 +16,15 @@ export async function ensureMemory () {
       if ((l2 || []).some(x => (x.name || x.indexName) === CUSTOMERS_INDEX)) break
     }
   }
+  try { await client.loadIndex(CUSTOMERS_INDEX) } catch (e) {}
   ready = true
   return true
 }
 
+const local = new Map() // fast path for the process that wrote the record
+
 export async function remember (phone, doc) {
+  local.set(phone, doc.text)
   try {
     await ensureMemory()
     await client.addDocs(CUSTOMERS_INDEX, [{ id: `cust-${phone}`, text: doc.text, metadata: { phone, ...(doc.metadata || {}) } }])
@@ -28,10 +32,18 @@ export async function remember (phone, doc) {
   } catch (e) { return false }
 }
 
-export async function recall (query) {
+export async function recall (query, opts = {}) {
+  if (opts.phone && local.has(opts.phone)) return [{ id: `cust-${opts.phone}`, text: local.get(opts.phone) }]
   try {
     await ensureMemory()
-    const r = await client.query(CUSTOMERS_INDEX, query, { topK: 3 })
+    const options = { topK: 3 }
+    if (opts.phone) options.filter = { phone: { $eq: opts.phone } }
+    const r = await client.query(CUSTOMERS_INDEX, query, options)
     return (r.docs || []).filter(d => d.id !== 'seed')
-  } catch (e) { return [] }
+  } catch (e) {
+    try {
+      const r2 = await client.query(CUSTOMERS_INDEX, query, { topK: 3 })
+      return (r2.docs || []).filter(d => d.id !== 'seed')
+    } catch { return [] }
+  }
 }

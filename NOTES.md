@@ -53,3 +53,9 @@ Still open: caller identity is a client-supplied number (fine for a demo, must b
 
 ## Architecture Copilot, 25 Dec 09:22-09:29 IST
 The HiDevs Architecture Copilot returned "Network issue. Please refresh the page or start a new chat message." on three attempts (two long prompts, one short). Not our side; the chat backend was failing. Retry later. PRD content is written in docs/PRD.md and ready to paste.
+
+## Memory bug found and fixed, 25 Dec 13:46 IST
+- The customer index was written but never loaded into the process, so every recall returned nothing. Moss only queries an index that is loaded, which the docs say plainly and I had missed.
+- Fixed: load the memory index at boot, keep a per-process fast path for the caller just written, and fall back to the cloud index otherwise.
+- Verified across processes: a fresh server, a caller who booked in an earlier process, and the agent greets them by name and quotes the right service. That is the "it remembers me" moment the demo needs.
+- The scripted replay now spans two calls with a divider, so the memory moment happens in the demo without anyone having to call twice.
