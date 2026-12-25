@@ -18,7 +18,9 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@moss-js/moss": "^1.30.0",
+    "@moss-js/moss": "^1.30.0"
+  },
+  "devDependencies": {
     "puppeteer-core": "^23.11.1"
   }
 }
