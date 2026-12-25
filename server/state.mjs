@@ -11,6 +11,28 @@ const jobs = new Map()      // jobId -> job
 const customers = new Map() // phone -> {name, address, zone, units, prefs}
 let seq = 1
 
+// Durable local state so the board survives a restart and never disagrees with the memory index.
+const STATE_FILE = new URL('../data/state.json', import.meta.url).pathname
+function loadState () {
+  try {
+    const raw = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))
+    for (const j of raw.jobs || []) jobs.set(j.id, j)
+    for (const [k, v] of Object.entries(raw.customers || {})) customers.set(k, v)
+    seq = raw.seq || (jobs.size + 1)
+  } catch {}
+}
+let saveTimer = null
+function saveState () {
+  if (saveTimer) return
+  saveTimer = setTimeout(() => {
+    saveTimer = null
+    try {
+      fs.writeFileSync(STATE_FILE, JSON.stringify({ seq, jobs: [...jobs.values()], customers: Object.fromEntries(customers) }, null, 1))
+    } catch {}
+  }, 200)
+}
+loadState()
+
 export function zoneFor (pincode) {
   return zones.find(z => z.pincodes.includes(String(pincode))) || null
 }
@@ -64,6 +86,7 @@ export function book ({ phone, name, address, serviceId, zoneId, day, start, tec
   const job = { id, phone, name, address, serviceId, serviceName: svc.name, zoneId, day, start, techId, techName: tech.name, status: 'booked', price: svc.base_price, createdAt: new Date().toISOString() }
   jobs.set(id, job)
   customers.set(phone, { ...(customers.get(phone) || {}), name, address, zoneId, lastJob: id })
+  saveState()
   return job
 }
 
@@ -73,6 +96,7 @@ export function reschedule ({ jobId, day, start }) {
   const clash = [...jobs.values()].find(j => j.id !== jobId && j.techId === job.techId && j.day === day && j.start === start)
   if (clash) return { error: 'slot taken' }
   job.day = day; job.start = start; job.status = 'rescheduled'
+  saveState()
   return job
 }
 
@@ -80,6 +104,7 @@ export function dispatch ({ jobId }) {
   const job = jobs.get(jobId)
   if (!job) return { error: 'no such job' }
   job.status = 'dispatched'
+  saveState()
   return job
 }
 

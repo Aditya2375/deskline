@@ -37,6 +37,10 @@
   .lat div { background: #0f1318; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
   .lat span { display: block; color: var(--dim); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
   .lat b { font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .ground { display: flex; gap: 8px; align-items: baseline; padding: 8px 16px 8px; font-size: 12px; color: var(--dim); background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  #ground-body { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  .ground .gh { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; color: #5f6b7a; }
+  .ground b { color: #b9c6d4; font-weight: 600; }
   .transcript { padding: 8px 16px 16px; max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
   .turn { max-width: 92%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; }
   .turn.caller { align-self: flex-end; background: #1d2a3a; border: 1px solid #26384d; }
@@ -82,6 +86,7 @@
         <div><span>Total</span><b id="l-total">—</b></div>
       </div>
     </div>
+    <div class="ground" id="ground"><span class="gh">Grounded on</span><span id="ground-body">nothing yet</span></div>
     <div class="transcript" id="transcript"></div>
     <div class="tools" id="tools"></div>
   </section>
@@ -203,9 +208,17 @@ async function send (text) {
           const bad = ev.result && (ev.result.error)
           const brief = bad ? ev.result.error : Object.keys(ev.result || {}).slice(0, 2).join(', ')
           chip(ev.name + ' → ' + brief, bad)
+          const lines = ev.result && (ev.result.price_lines || (ev.result.lines))
+          if (lines && lines.length) $('ground-body').innerHTML = `<b>price book</b> ${esc(lines.join(' · '))}`
           if (['book_job', 'reschedule_job', 'dispatch_technician'].includes(ev.name)) setTimeout(refreshBoard, 400)
         }
-        else if (ev.type === 'retrieval') { setLat('ret', ev.ms); if (ev.docs && ev.docs.length) chip('retrieved ' + ev.docs.length + ' passages in ' + ev.ms + ' ms') }
+        else if (ev.type === 'retrieval') {
+          setLat('ret', ev.ms)
+          if (ev.docs && ev.docs.length) {
+            chip('retrieved ' + ev.docs.length + ' passages in ' + ev.ms + ' ms')
+            $('ground-body').innerHTML = ev.docs.slice(0, 2).map(d => `<b>${esc(d.id)}</b> ${esc(String(d.text).slice(0, 110))}`).join(' · ')
+          }
+        }
         else if (ev.type === 'latency') { ttft = ev.ttft; setLat('ttft', ev.ttft) }
         else if (ev.type === 'final') {
           flushSentences('', true)

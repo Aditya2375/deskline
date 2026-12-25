@@ -1,4 +1,4 @@
-import { services, policy, zoneFor, slotsFor, quote, book, reschedule, dispatch, board, customer } from './state.mjs'
+import { services, policy, zoneFor, slotsFor, quote, book, reschedule, dispatch, board, customer, technicians as techniciansRef } from './state.mjs'
 import { remember, recall } from './memory.mjs'
 
 export const toolDefs = [
@@ -35,12 +35,26 @@ export async function runTool (name, args) {
     case 'book_job': {
       const zone = zoneFor(args.pincode)
       if (!zone) return { error: 'out_of_zone' }
+      // Tolerate a model that names a service or technician loosely.
+      let svcId = args.service_id || args.serviceId
+      if (!services.some(sv => sv.id === svcId)) {
+        const q = String(svcId || '').toLowerCase()
+        const hit = services.find(sv => q && (sv.name.toLowerCase().includes(q) || sv.id.includes(q) || q.includes(sv.id)))
+        if (hit) svcId = hit.id
+      }
+      let techId = args.tech_id || args.techId
+      const zoneTechs = zone.techs
+      if (!zoneTechs.includes(techId)) {
+        const svc = services.find(sv => sv.id === svcId)
+        const candidates = zoneTechs.filter(tid => svc && techniciansRef().some(t => t.id === tid && t.skills.includes(svc.skill)))
+        if (candidates.length) techId = candidates[0]
+      }
       const job = book({
         phone: args.phone || args.caller || '',
         name: args.name || 'Caller',
         address: args.address || '',
-        serviceId: args.service_id || args.serviceId,
-        techId: args.tech_id || args.techId,
+        serviceId: svcId,
+        techId,
         day: args.day, start: args.start, zoneId: zone.id
       })
       if (job && job.id && !job.error) {
