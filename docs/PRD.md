@@ -34,7 +34,7 @@ If the hall's audio fails: a text box drives the same agent, and a replay button
 
 ## 5. Scope
 
-In: browser voice loop with barge-in, Hinglish and English; knowledge index over the business's price book, services, coverage zones and policy; caller memory across calls; seven tools that write real state; a live dispatch board; latency instrumentation shown in the UI and logged.
+In: browser voice loop with interrupt (space cuts the agent off and starts listening), Hinglish and English; knowledge index over the business's price book, services, coverage zones and policy; caller memory across calls; seven tools that write real state; a live dispatch board; latency instrumentation shown in the UI and logged.
 
 Out: real telephony, real SMS, real payments, multi-tenant auth, mobile app. Each is a month of work and none is what the rubric scores.
 
@@ -42,7 +42,7 @@ Out: real telephony, real SMS, real payments, multi-tenant auth, mobile app. Eac
 
 Full document: `docs/ARCHITECTURE.md`.
 
-- **Browser**: mic capture, Web Speech ASR, streaming transcript, sentence-level speech output, barge-in, latency strip, dispatch board, text and replay fallbacks.
+- **Browser**: mic capture, Web Speech ASR, streaming transcript, sentence-level speech output, interrupt via space or the call button, latency strip, dispatch board, text and replay fallbacks.
 - **Agent server (Node)**: one Moss client. At boot it loads `deskline-knowledge` into the process, so a retrieval is an in-process query, not a network call. Each turn: retrieve (top 4), recall the caller from `deskline-customers`, assemble a prompt with a stable prefix for the prompt cache, then one streamed `moss/fastlane-1` call with function tools; tool results feed back into the same turn.
 - **Two Moss indexes**: `deskline-knowledge` (price book, services, zones, policy) and `deskline-customers` (one document per phone number, written at booking, read at call start). Two indexes, not one per call, because the free plan allows three and sessions stay local.
 - **Tools**: `prepare_visit` (price and slots in one call, the common path), `check_availability`, `quote_job`, `book_job` (idempotent on caller plus slot), `reschedule_job`, `dispatch_technician`, `lookup_customer`, `escalate_to_human`.

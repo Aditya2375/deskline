@@ -10,7 +10,7 @@ Built for the Moss Inference Hackathon 2027, Voice AI track.
 
 ## What is actually built
 
-- **Voice loop** in the browser: Web Speech ASR with live interim transcript, replies spoken sentence by sentence as they stream, barge-in (speaking cancels the agent), and a text box plus a scripted two-call replay for rooms where a mic will not work.
+- **Voice loop** in the browser: Web Speech ASR with live interim transcript, replies spoken sentence by sentence as they stream, interrupt (space or the call button cuts the agent off and starts listening), and a text box plus a scripted two-call replay for rooms where a mic will not work.
 - **Latency strip** with four separate numbers: ASR final, retrieval, first token, whole turn. They are measured, not decorative.
 - **Agent server** (Node, no framework): a Moss knowledge index loaded at boot, a Moss session per live call, a customer memory index across calls, one streamed `moss/fastlane-1` call per turn with function tools.
 - **Seven tools** that write real state: `prepare_visit`, `check_availability`, `quote_job`, `book_job` (idempotent on caller plus slot), `reschedule_job`, `dispatch_technician`, `lookup_customer`, `escalate_to_human`.
@@ -68,6 +68,7 @@ The first boot creates and loads the knowledge index from `data/business.json` (
 - The dispatch board has no authentication. It is a demo surface, not an operator console.
 - No real SMS, payments or telephony in the demo path.
 - Web Speech needs Chrome and a network connection; the text box and replay exist for that reason.
+- Interrupt is by space or the call button, not by voice. Acoustic barge-in needs echo cancellation so the agent does not interrupt itself with its own speech; that is the next version, and it is not claimed here.
 - The agent refuses to invent prices (they only come from `quote_job`), but a language model can still phrase things badly; the price and slot it reports always come from a tool result.
 
 ## Licence

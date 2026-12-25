@@ -222,6 +222,15 @@ async function send (text) {
 $('send').onclick = () => { const t = $('typed').value.trim(); $('typed').value = ''; send(t) }
 $('typed').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('send').click() })
 
+// Space interrupts the agent: stops speech and starts listening immediately.
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+    e.preventDefault()
+    if ('speechSynthesis' in window) speechSynthesis.cancel()
+    if (!state.listening) $('talk').click()
+  }
+})
+
 $('talk').onclick = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition
   if (!SR) { alert('This browser has no speech recognition. Use the text box.'); return }
@@ -233,7 +242,7 @@ $('talk').onclick = () => {
   state.recognition = rec
   state.listening = true
   $('talk').classList.add('live')
-  $('talk').textContent = 'Listening… (tap to stop)'
+  $('talk').textContent = 'Listening… (space to stop)'
   if ('speechSynthesis' in window) speechSynthesis.cancel()
   rec.onresult = (e) => {
     let finalText = ''
