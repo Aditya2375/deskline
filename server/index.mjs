@@ -1,9 +1,10 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
-import { ensureIndex, indexStatus, PROJECT_ID } from './moss.mjs'
+import { ensureIndex, indexStatus, PROJECT_ID, search } from './moss.mjs'
 import { runTurn } from './agent.mjs'
-import { board, services, zones, policy, business } from './state.mjs'
+import { board, services, zones, policy, business, resetState } from './state.mjs'
+import { resetMemory } from './memory.mjs'
 
 const PORT = process.env.PORT || 8787
 const hits = new Map()
@@ -26,8 +27,16 @@ function seedDocs () {
   return docs
 }
 
+export async function resetDemo () {
+  const cleared = resetState()
+  await resetMemory()
+  return { reset: true, jobsCleared: cleared }
+}
+
 export async function prewarm () {
   const ms = await ensureIndex(seedDocs())
+  // Warm the embedding path too, so the first real caller does not pay for it.
+  await search('warmup query', 1).catch(() => {})
   return { indexReady: indexStatus(), ms }
 }
 
@@ -35,6 +44,11 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`)
   if (url.pathname === '/api/prewarm') {
     try { const r = await prewarm(); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)) }
+    catch (e) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e.message })) }
+    return
+  }
+  if (url.pathname === '/api/reset' && req.method === 'POST') {
+    try { const r = await resetDemo(); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)) }
     catch (e) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e.message })) }
     return
   }

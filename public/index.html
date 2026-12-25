@@ -77,7 +77,8 @@
         <button id="talk">Start call</button>
         <input id="typed" placeholder="Or type what the caller says…" autocomplete="off" />
         <button id="send">Send</button>
-        <button id="replay" title="Runs a scripted call through the same agent">Replay demo call</button>
+        <button id="replay" title="Runs a scripted two-call demo through the same agent">Replay demo call</button>
+        <button id="reset" title="Clears jobs and caller memory so the demo starts clean">Reset</button>
       </div>
       <div class="lat">
         <div><span>ASR final</span><b id="l-asr">—</b></div>
@@ -266,7 +267,16 @@ $('talk').onclick = () => {
   }
   rec.onstart = () => { state.asrStart = performance.now() }
   rec.onend = () => { state.listening = false; $('talk').classList.remove('live'); $('talk').textContent = 'Start call' }
-  rec.onerror = () => { state.listening = false; $('talk').classList.remove('live'); $('talk').textContent = 'Start call' }
+  rec.onerror = (e) => {
+    state.listening = false
+    $('talk').classList.remove('live')
+    $('talk').textContent = 'Start call'
+    const note = document.createElement('div')
+    note.className = 'divider'
+    note.textContent = (e && e.error === 'not-allowed') ? 'mic blocked — type below instead' : 'mic unavailable — type below instead'
+    $('transcript').appendChild(note)
+    $('typed').focus()
+  }
   rec.start()
 }
 
@@ -288,8 +298,25 @@ function newCall (label) {
   $('transcript').scrollTop = $('transcript').scrollHeight
 }
 
+$('reset').onclick = async () => {
+  $('reset').disabled = true
+  await fetch('/api/reset', { method: 'POST' })
+  state.history = []
+  $('transcript').innerHTML = ''
+  $('tools').innerHTML = ''
+  $('ground-body').textContent = 'nothing yet'
+  ;['asr', 'ret', 'ttft', 'total'].forEach(k => setLat(k, null))
+  refreshBoard()
+  $('reset').disabled = false
+}
+
 $('replay').onclick = async () => {
   $('replay').disabled = true
+  await fetch('/api/reset', { method: 'POST' })
+  state.history = []
+  $('transcript').innerHTML = ''
+  $('tools').innerHTML = ''
+  refreshBoard()
   for (const line of SCRIPT) { await send(line); await new Promise(r => setTimeout(r, 500)) }
   newCall('Call ended · second call from the same number')
   for (const line of SCRIPT_2) { await send(line); await new Promise(r => setTimeout(r, 500)) }

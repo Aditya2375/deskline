@@ -47,3 +47,13 @@ export async function recall (query, opts = {}) {
     } catch { return [] }
   }
 }
+
+export async function resetMemory () {
+  try {
+    const docs = await client.getDocs(CUSTOMERS_INDEX, { limit: 100 })
+    const ids = (docs || []).map(d => d.id).filter(id => id !== 'seed')
+    if (ids.length) await client.deleteDocs(CUSTOMERS_INDEX, ids)
+    local.clear()
+    return ids.length
+  } catch { local.clear(); return 0 }
+}

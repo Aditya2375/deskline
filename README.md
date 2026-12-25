@@ -44,9 +44,12 @@ The first boot creates and loads the knowledge index from `data/business.json` (
 
 ## Tests
 
+    npm test                     # 13 API-level checks: index, reset, booking, price, memory, injection, off-hours
     node test/ui-flow.mjs        # drives the real page in headless Chrome: one call, booking, board
     node test/ui-two-calls.mjs   # the two-call memory demo
     node bench/turn.mjs          # latency percentiles
+
+The smoke test asserts what the demo promises: a job is booked at the price the price book gives, a technician is assigned, a repeat caller is greeted by name, the agent refuses a prompt injection and refuses an off-hours booking.
 
 ## Layout
 

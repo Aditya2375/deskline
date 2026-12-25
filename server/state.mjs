@@ -113,3 +113,10 @@ export function board () {
 }
 
 export function customer (phone) { return customers.get(phone) || null }
+
+export function resetState () {
+  const n = jobs.size
+  jobs.clear(); customers.clear(); seq = 1
+  saveState()
+  return n
+}
