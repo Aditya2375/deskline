@@ -46,7 +46,7 @@ const server = http.createServer(async (req, res) => {
     const input = [...history.map(h => ({ role: h.role, content: h.content })), { role: 'user', content: text }]
     const caller = (payload.caller || '').toString().slice(0, 20)
     try {
-      const out = await runTurn({ input, onEvent: send, caller })
+      const out = await runTurn({ input, onEvent: send, caller, cache: payload.cache === 'off' ? 'off' : 'on' })
       send({ type: 'final', text: out.text, ttft: out.ttft })
     } catch (e) { send({ type: 'error', message: e.message }) }
     res.end(); return

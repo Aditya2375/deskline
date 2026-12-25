@@ -36,3 +36,9 @@
 - Measured on that run: retrieval 8.5-17.1 ms in-process, first token 108-440 ms depending on whether the turn called tools, total turn 1.4-2.2 s including tool rounds.
 - Bugs found and fixed tonight: tool argument names did not map to the state layer (book_job always failed), pre-tool preamble was duplicated in the transcript, and a repeated booking created a second job (now idempotent on phone+slot).
 - Open design tension: holding the first step's text until tool calls resolve keeps the transcript clean but pushes perceived first audio out on tool turns. Next: speak a short filler immediately, then the answer.
+
+## Benchmarks, 25 Dec 09:18 IST (reply cache disabled)
+- No-tool turn: retrieval p50 5.5 ms / p95 5.7 ms; first token p50 92.4 ms / p95 177 ms; whole answer p50 191 ms.
+- Tool turn: retrieval p50 7.2 ms; first token p50 92.1 ms; whole turn p50 806 ms with one tool round (was 1219 ms with two).
+- Memory across calls verified: a second call from the same number was greeted by name and not asked for the address again.
+- `prepare_visit` merged quote + availability into one tool.

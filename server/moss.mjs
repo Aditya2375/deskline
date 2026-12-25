@@ -50,11 +50,11 @@ export async function openSession (name) {
 }
 
 // Streamed Responses call. Yields {type:'delta'|'tool'|'done', ...}
-export async function * streamTurn ({ instructions, input, tools, ttftBox }) {
+export async function * streamTurn ({ instructions, input, tools, ttftBox, cache = 'on' }) {
   const t0 = performance.now()
   const res = await fetch(`${API}/responses`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json', ...(cache === 'off' ? { 'X-Moss-Cache': 'off' } : {}) },
     body: JSON.stringify({ model: 'moss/fastlane-1', stream: true, instructions, input, tools })
   })
   if (!res.ok || !res.body) {
