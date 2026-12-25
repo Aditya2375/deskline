@@ -62,3 +62,6 @@ The HiDevs Architecture Copilot returned "Network issue. Please refresh the page
 
 ## Cost check, 25 Dec 17:35 IST
 Moss usage after two days of heavy building and testing: $0.12 total (127 text queries, 463K inference tokens, 0.24 session minutes). The free $10 signup credit is not at risk; no card was ever attached.
+
+## Consistency bug, 25 Dec 17:43 IST
+The memory index remembered a booking that the in-memory board had lost on restart, so the agent told a caller their AC was already booked while the board showed nothing. Fixed with a durable local state file (data/state.json) that the server loads at boot and writes on every booking change. Verified: board survives a restart, and a new call from the same number greets the caller by name and agrees with the board.
