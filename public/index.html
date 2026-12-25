@@ -130,6 +130,8 @@ async function boot () {
   refreshBoard()
 }
 
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
 async function refreshBoard () {
   try {
     const b = await (await fetch('/api/board')).json()
@@ -137,9 +139,9 @@ async function refreshBoard () {
     if (!jobs.length) { $('board').innerHTML = '<div class="empty">No jobs yet.</div>'; return }
     $('board').innerHTML = jobs.slice().reverse().map(j => `
       <div class="job">
-        <div class="top"><span class="svc">${j.serviceName}</span><span class="pill ${j.status}">${j.status}</span></div>
-        <div class="sub">${j.name || 'Caller'} · ${j.address || ''} · ${j.day} ${j.start}</div>
-        <div class="sub">${j.techName} · Rs ${j.price} · <span class="id">${j.id}</span></div>
+        <div class="top"><span class="svc">${esc(j.serviceName)}</span><span class="pill ${esc(j.status)}">${esc(j.status)}</span></div>
+        <div class="sub">${esc(j.name || 'Caller')} · ${esc(j.address || '')} · ${esc(j.day)} ${esc(j.start)}</div>
+        <div class="sub">${esc(j.techName)} · Rs ${esc(j.price)} · <span class="id">${esc(j.id)}</span></div>
       </div>`).join('')
   } catch {}
 }

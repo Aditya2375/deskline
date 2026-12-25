@@ -48,6 +48,14 @@ export function book ({ phone, name, address, serviceId, zoneId, day, start, tec
   const svc = services.find(s => s.id === serviceId || s.id === String(serviceId || '').toLowerCase())
   const tech = technicians.find(t => t.id === techId)
   if (!svc || !tech) return { error: 'unknown service or technician' }
+  const hour = Number(String(start || '').slice(0, 2))
+  const firstHour = day === 'today' ? 15 : 9
+  const qualified = technicians.some(t => t.id === techId && t.skills.includes(svc.skill))
+  const inZone = zones.find(z => z.id === zoneId)?.techs.includes(techId)
+  const inHours = Number.isFinite(hour) && hour >= firstHour && hour < 20
+  if (!qualified || !inZone || !inHours) {
+    return { error: 'slot_not_offered', message: 'That time or technician is not available. Offer one from the availability list.', alternatives: slotsFor({ serviceId, zoneId, day, window: 'any' }) }
+  }
   const clash = [...jobs.values()].find(j => j.techId === techId && j.day === day && j.start === start)
   if (clash) return { error: 'slot taken', alternatives: slotsFor({ serviceId, zoneId, day }) }
   const dup = [...jobs.values()].find(j => j.phone && phone && j.phone === phone && j.day === day && j.start === start)

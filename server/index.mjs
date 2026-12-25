@@ -6,6 +6,15 @@ import { runTurn } from './agent.mjs'
 import { board, services, zones, policy, business } from './state.mjs'
 
 const PORT = process.env.PORT || 8787
+const hits = new Map()
+function rateLimited (ip) {
+  const now = Date.now()
+  const windowStart = now - 60_000
+  const list = (hits.get(ip) || []).filter(t => t > windowStart)
+  list.push(now)
+  hits.set(ip, list)
+  return list.length > 20
+}
 const ROOT = new URL('../public/', import.meta.url).pathname
 
 function seedDocs () {
@@ -36,6 +45,8 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ business, services, zones, indexReady: indexStatus() })); return
   }
   if (url.pathname === '/api/turn' && req.method === 'POST') {
+    const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown'
+    if (rateLimited(ip)) { res.writeHead(429, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'rate_limited' })); return }
     let body = ''
     for await (const c of req) body += c
     let payload; try { payload = JSON.parse(body) } catch { payload = {} }
