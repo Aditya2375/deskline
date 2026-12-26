@@ -16,7 +16,8 @@ const STATE_FILE = new URL('../data/state.json', import.meta.url).pathname
 function loadState () {
   try {
     const raw = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))
-    for (const j of raw.jobs || []) jobs.set(j.id, j)
+    const loaded = (raw.jobs || []).filter(j => j && typeof j.id === 'string').slice(-500)
+    for (const j of loaded) jobs.set(j.id, j)
     for (const [k, v] of Object.entries(raw.customers || {})) customers.set(k, v)
     seq = raw.seq || (jobs.size + 1)
   } catch {}

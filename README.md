@@ -18,14 +18,16 @@ Built for the Moss Inference Hackathon 2027, Voice AI track.
 
 ## Measured
 
-From this machine, 25 Dec 2026, reply cache disabled, warm connection, 8 turns per class:
+From this machine, 26 Dec 2026, reply cache disabled, warm connection, 10 turns per class:
 
 | What | p50 | p95 |
 | --- | --- | --- |
-| In-process retrieval | 4.8-6.8 ms | 10-14 ms |
-| Time to first token | 91 ms | 129-185 ms |
-| Whole answer, no tools | 226 ms | 363 ms |
-| Whole turn, one tool round | 881 ms | 1130 ms |
+| In-process retrieval | 4.7-6.4 ms | 5.1-8.2 ms |
+| Time to first token | 102-106 ms | 140-161 ms |
+| Whole answer, no tools | 184 ms | 301 ms |
+| Whole turn, one tool round | 869 ms | 988 ms |
+
+Numbers move a few milliseconds run to run; the first token has landed between 91 and 106 ms p50 across runs this week, always under the 200 ms the hackathon asks for.
 
 The cold first call after idle is about 1.3 s, because of TLS setup and a cold prefix cache. The server prewarms at boot and on the first page load; the UI tells you which state you are in.
 

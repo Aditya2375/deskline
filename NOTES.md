@@ -65,3 +65,9 @@ Moss usage after two days of heavy building and testing: $0.12 total (127 text q
 
 ## Consistency bug, 25 Dec 17:43 IST
 The memory index remembered a booking that the in-memory board had lost on restart, so the agent told a caller their AC was already booked while the board showed nothing. Fixed with a durable local state file (data/state.json) that the server loads at boot and writes on every booking change. Verified: board survives a restart, and a new call from the same number greets the caller by name and agrees with the board.
+
+## Attacker pass #2, 26 Dec 09:08 IST
+- Path traversal on the static server: tried `/../package.json`, encoded variants, `/..%2f`, and `/.env`; all 404. Safe because the URL is normalized and the join stays under public/.
+- `/api/reset` was an unauthenticated destructive endpoint anyone could hit mid-demo. Now: if RESET_TOKEN is set it is required; a cross-site POST is refused by Origin check; curl and same-origin calls still work. Verified both ways.
+- Rate-limit map could grow unbounded; cleared past 5000 keys.
+- State file load now validates job ids and keeps the last 500 jobs.

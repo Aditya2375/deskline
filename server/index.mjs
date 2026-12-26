@@ -11,6 +11,7 @@ const hits = new Map()
 function rateLimited (ip) {
   const now = Date.now()
   const windowStart = now - 60_000
+  if (hits.size > 5000) hits.clear()
   const list = (hits.get(ip) || []).filter(t => t > windowStart)
   list.push(now)
   hits.set(ip, list)
@@ -48,6 +49,16 @@ const server = http.createServer(async (req, res) => {
     return
   }
   if (url.pathname === '/api/reset' && req.method === 'POST') {
+    // Destructive: require the token when one is configured, and never accept a cross-site POST.
+    const token = process.env.RESET_TOKEN
+    if (token && req.headers['x-reset-token'] !== token) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'forbidden' })); return }
+    const origin = req.headers.origin
+    if (origin) {
+      const host = req.headers.host
+      let originHost = ''
+      try { originHost = new URL(origin).host } catch {}
+      if (originHost !== host) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'cross_origin_blocked' })); return }
+    }
     try { const r = await resetDemo(); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)) }
     catch (e) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e.message })) }
     return

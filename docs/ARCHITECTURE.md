@@ -79,9 +79,9 @@ That is the whole architectural bet: keep every per-turn step either in-process 
 ## 5. Latency budget and what it actually costs
 
 | Stage | Budget | Measured (24-25 Dec) | Where it comes from |
-| Knowledge retrieval | <10 ms | p50 5.1-7.2 ms, p95 7.9 ms | in-process query on a loaded index |
+| Knowledge retrieval | <10 ms | p50 4.7-7.2 ms, p95 5.1-8.2 ms | in-process query on a loaded index |
 | Customer memory recall | <10 ms | ~5-10 ms | second in-process query, only when the caller is known |
-| First token | <200 ms | p50 91-92 ms, p95 95-177 ms (reply cache disabled) | streamed `moss/fastlane-1`, warm connection |
+| First token | <200 ms | p50 91-106 ms, p95 95-177 ms (reply cache disabled) | streamed `moss/fastlane-1`, warm connection |
 | Tool round (when needed) | <5 ms | <1 ms | local state, no network |
 | Full turn, no tools | <300 ms | p50 191-199 ms | model generation to last token |
 | Full turn, with one tool round | <1 s | p50 806 ms | one model round plus one tool round |
