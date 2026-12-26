@@ -46,7 +46,7 @@ export async function runTool (name, args) {
       const zoneTechs = zone.techs
       if (!zoneTechs.includes(techId)) {
         const svc = services.find(sv => sv.id === svcId)
-        const candidates = zoneTechs.filter(tid => svc && techniciansRef().some(t => t.id === tid && t.skills.includes(svc.skill)))
+        const candidates = zoneTechs.filter(tid => svc && techniciansRef.some(t => t.id === tid && t.skills.includes(svc.skill)))
         if (candidates.length) techId = candidates[0]
       }
       const job = book({

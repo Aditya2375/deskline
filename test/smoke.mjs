@@ -45,6 +45,12 @@ if (job) {
   ok(!!job.techName, 'technician assigned', job.techName)
 }
 
+// Regression: booking with no technician named used to throw "techniciansRef is not a function",
+// which only showed up as an SSE error mid-call and killed the reply.
+const { runTool } = await import('../server/tools.mjs')
+const auto = await runTool('book_job', { name: 'Auto Tech', address: '12th Main Indiranagar', service_id: 'ac_service', pincode: '560038', day: 'tomorrow', start: '11:00' })
+ok(auto && !auto.error && !!auto.techName, 'book_job picks a technician when the caller names none', JSON.stringify(auto || {}).slice(0, 140))
+
 const t2 = await turn('Hi, mera fridge bhi kharab hai. Kal aa sakte ho?')
 ok(/aditya/i.test(t2.text), 'second call greets the known caller by name', t2.text.slice(0, 80))
 
