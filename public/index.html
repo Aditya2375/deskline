@@ -228,7 +228,7 @@ async function send (text) {
         const raw = buf.slice(0, i).trim(); buf = buf.slice(i + 2)
         if (!raw.startsWith('data:')) continue
         let ev; try { ev = JSON.parse(raw.slice(5).trim()) } catch { continue }
-        if (ev.type === 'delta') { agentText.textContent += ev.text; flushSentences(ev.text, false) }
+        if (ev.type === 'delta') { agentText.textContent += ev.text; flushSentences(ev.text, false); $('transcript').scrollTop = $('transcript').scrollHeight }
         else if (ev.type === 'tool') {
           const bad = ev.result && (ev.result.error)
           const brief = bad ? ev.result.error : Object.keys(ev.result || {}).slice(0, 2).join(', ')
@@ -248,6 +248,7 @@ async function send (text) {
         else if (ev.type === 'latency') { ttft = ev.ttft; setLat('ttft', ev.ttft) }
         else if (ev.type === 'final') {
           flushSentences('', true)
+          $('transcript').scrollTop = $('transcript').scrollHeight
           setLat('total', performance.now() - t0)
           recordTurn({ ret: lastRet, ttft, total: performance.now() - t0 })
           state.history.push({ role: 'user', content: text }, { role: 'assistant', content: ev.text })
