@@ -71,3 +71,15 @@ The memory index remembered a booking that the in-memory board had lost on resta
 - `/api/reset` was an unauthenticated destructive endpoint anyone could hit mid-demo. Now: if RESET_TOKEN is set it is required; a cross-site POST is refused by Origin check; curl and same-origin calls still work. Verified both ways.
 - Rate-limit map could grow unbounded; cleared past 5000 keys.
 - State file load now validates job ids and keeps the last 500 jobs.
+
+## Round 1 submitted, 26 Dec 10:11 IST
+Submitted the Architecture Copilot PRD from the platform's Submit dialog. Fields: Individual, team "Do You Care", project "Deskline", track Voice AI, 1,474-character summary. The platform confirmed "Submission done", credited coins, and allows resubmission until the deadline; the dialog reopens with the saved values, which is how the entry was verified.
+
+The form asked for no repo URL, no live link and no video. Those matter for the build phase and the finale, not for round 1.
+
+PRD corrections made before submitting:
+- Interrupt is space or the call button, with no voice activity detection. Two barge-in claims removed.
+- Frontend listed as React/Tailwind/WebSockets; corrected to one static HTML file, plain JavaScript, server-sent events and a 3-second poll.
+- TTFT p50 row widened from "91 - 92" to "91 - 128" to cover later runs.
+
+The arena page's countdown reads about 25 days to the PRD deadline (around 21 Jan 2027), which does not match the 3 Jan 2027 date in the API's round1 field. Treat the earlier date as the working one.
