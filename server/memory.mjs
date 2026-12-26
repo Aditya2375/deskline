@@ -23,32 +23,40 @@ export async function ensureMemory () {
 
 const local = new Map() // fast path for the process that wrote the record
 
+// Reset has to be instant and total. Deleting remote docs is best effort and can lag behind a
+// loaded index, so every record carries an epoch and recall ignores anything from an older one.
+let epoch = 1
+const tag = (phone) => `cust-${phone}-e${epoch}`
+const current = (id) => typeof id === 'string' && id.endsWith(`-e${epoch}`)
+
 export async function remember (phone, doc) {
-  local.set(phone, doc.text)
+  local.set(phone, { epoch, text: doc.text })
   try {
     await ensureMemory()
-    await client.addDocs(CUSTOMERS_INDEX, [{ id: `cust-${phone}`, text: doc.text, metadata: { phone, ...(doc.metadata || {}) } }])
+    await client.addDocs(CUSTOMERS_INDEX, [{ id: tag(phone), text: doc.text, metadata: { phone, epoch, ...(doc.metadata || {}) } }])
     return true
   } catch (e) { return false }
 }
 
 export async function recall (query, opts = {}) {
-  if (opts.phone && local.has(opts.phone)) return [{ id: `cust-${opts.phone}`, text: local.get(opts.phone) }]
+  const hit = opts.phone && local.get(opts.phone)
+  if (hit && hit.epoch === epoch) return [{ id: tag(opts.phone), text: hit.text }]
   try {
     await ensureMemory()
     const options = { topK: 3 }
     if (opts.phone) options.filter = { phone: { $eq: opts.phone } }
     const r = await client.query(CUSTOMERS_INDEX, query, options)
-    return (r.docs || []).filter(d => d.id !== 'seed')
+    return (r.docs || []).filter(d => d.id !== 'seed' && current(d.id))
   } catch (e) {
     try {
       const r2 = await client.query(CUSTOMERS_INDEX, query, { topK: 3 })
-      return (r2.docs || []).filter(d => d.id !== 'seed')
+      return (r2.docs || []).filter(d => d.id !== 'seed' && current(d.id))
     } catch { return [] }
   }
 }
 
 export async function resetMemory () {
+  epoch += 1
   try {
     const docs = await client.getDocs(CUSTOMERS_INDEX, { limit: 100 })
     const ids = (docs || []).map(d => d.id).filter(id => id !== 'seed')
