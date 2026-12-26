@@ -7,7 +7,7 @@ Deskline is a high-performance, 24/7 voice-based front desk solution designed sp
 Home-service businesses in India often struggle with missed calls after hours, high overhead for human receptionists, and the complexity of managing bookings across various service zones. Existing automated solutions (IVRs) are often rigid and fail to handle the nuances of "Hinglish" (Hindi-English code-switching), leading to poor customer experiences and lost revenue.
 
 ## 3. Goals & Objectives
-*   **Natural Interaction:** Provide a seamless voice interface that supports Hinglish and allows for user barge-in.
+*   **Natural Interaction:** Provide a seamless voice interface that supports Hinglish and lets the caller cut the agent off at any moment, by pressing space or the call button.
 *   **Extreme Low Latency:** Achieve a sub-200ms Time to First Token (TTFT) to maintain conversational flow.
 *   **End-to-End Automation:** Automate quoting, booking, and dispatching using real-time business data.
 *   **Operational Efficiency:** Reduce the need for human intervention while providing a clear escalation path when necessary.
@@ -22,7 +22,7 @@ Home-service businesses in India often struggle with missed calls after hours, h
 ### 5.1 Voice Interface (Browser Client)
 *   **Mic Capture & ASR:** Real-time audio capture using Web Speech API for transcription.
 *   **Streaming Playback:** Audio responses must be played back sentence-by-sentence to minimize perceived latency.
-*   **Barge-in Support:** The system must detect when a user starts speaking and immediately halt the current agent response.
+*   **Interrupt Support:** Pressing space or the call button stops playback immediately and starts listening, so the caller is never talked over. Interrupt is a key or a tap, not voice activity detection: the microphone stays closed while the agent speaks, which keeps the demo reliable in a noisy room.
 *   **Latency Strip:** A UI component displaying real-time metrics: ASR latency, Retrieval time, First Token (TTFT), and Total Turn time.
 *   **Fallbacks:** 
     *   Manual text input for silent environments.
