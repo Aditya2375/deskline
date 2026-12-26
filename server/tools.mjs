@@ -6,8 +6,8 @@ export const toolDefs = [
   { type: 'function', name: 'check_availability', description: 'List bookable slots for a service in a zone on a day.', parameters: { type: 'object', properties: { service_id: { type: 'string' }, pincode: { type: 'string' }, day: { type: 'string', enum: ['today', 'tomorrow'] }, window: { type: 'string', enum: ['morning', 'afternoon', 'evening', 'any'] } }, required: ['service_id', 'pincode', 'day'] } },
   { type: 'function', name: 'quote_job', description: 'Price a job from the price book. Always use this instead of inventing a price.', parameters: { type: 'object', properties: { service_id: { type: 'string' }, pincode: { type: 'string' }, urgency: { type: 'string', enum: ['same_day', 'scheduled'] } }, required: ['service_id', 'pincode'] } },
   { type: 'function', name: 'book_job', description: 'Book a job for a caller. Requires a slot the caller agreed to.', parameters: { type: 'object', properties: { phone: { type: 'string' }, name: { type: 'string' }, address: { type: 'string' }, service_id: { type: 'string' }, pincode: { type: 'string' }, day: { type: 'string' }, start: { type: 'string' }, tech_id: { type: 'string' } }, required: ['phone', 'service_id', 'pincode', 'day', 'start', 'tech_id'] } },
-  { type: 'function', name: 'reschedule_job', description: 'Move an existing job to another slot.', parameters: { type: 'object', properties: { job_id: { type: 'string' }, day: { type: 'string' }, start: { type: 'string' } }, required: ['job_id', 'day', 'start'] } },
-  { type: 'function', name: 'dispatch_technician', description: 'Mark a booked job as dispatched to its technician.', parameters: { type: 'object', properties: { job_id: { type: 'string' } }, required: ['job_id'] } },
+  { type: 'function', name: 'reschedule_job', description: 'Move an existing job to another slot. Pass the caller phone if you do not have the job id.', parameters: { type: 'object', properties: { job_id: { type: 'string' }, phone: { type: 'string' }, day: { type: 'string' }, start: { type: 'string' } }, required: ['day', 'start'] } },
+  { type: 'function', name: 'dispatch_technician', description: 'Mark a booked job as dispatched to its technician.', parameters: { type: 'object', properties: { job_id: { type: 'string' }, phone: { type: 'string' } }, required: [] } },
   { type: 'function', name: 'lookup_customer', description: 'Recall what we know about a caller from earlier calls.', parameters: { type: 'object', properties: { phone: { type: 'string' } }, required: ['phone'] } },
   { type: 'function', name: 'escalate_to_human', description: 'Hand the caller to a person with a short summary.', parameters: { type: 'object', properties: { reason: { type: 'string' }, summary: { type: 'string' } }, required: ['reason', 'summary'] } }
 ]
@@ -64,8 +64,8 @@ export async function runTool (name, args) {
       }
       return job
     }
-    case 'reschedule_job': return reschedule({ jobId: args.job_id || args.jobId, day: args.day, start: args.start })
-    case 'dispatch_technician': return dispatch({ jobId: args.job_id || args.jobId })
+    case 'reschedule_job': return reschedule({ jobId: args.job_id || args.jobId, phone: args.phone || args.caller, day: args.day, start: args.start })
+    case 'dispatch_technician': return dispatch({ jobId: args.job_id || args.jobId, phone: args.phone || args.caller })
     case 'lookup_customer': {
       const c = customer(args.phone)
       const mem = await recall(args.phone || 'customer')

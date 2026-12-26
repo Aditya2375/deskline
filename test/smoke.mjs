@@ -51,6 +51,9 @@ const { runTool } = await import('../server/tools.mjs')
 const auto = await runTool('book_job', { name: 'Auto Tech', address: '12th Main Indiranagar', service_id: 'ac_service', pincode: '560038', day: 'tomorrow', start: '11:00' })
 ok(auto && !auto.error && !!auto.techName, 'book_job picks a technician when the caller names none', JSON.stringify(auto || {}).slice(0, 140))
 
+const moved = await runTool('reschedule_job', { phone: '+918010187326', day: 'tomorrow', start: '17:00' })
+ok(moved && !moved.error && moved.start === '17:00', 'reschedule works from the caller phone alone', JSON.stringify(moved || {}).slice(0, 120))
+
 const t2 = await turn('Hi, mera fridge bhi kharab hai. Kal aa sakte ho?')
 ok(/aditya/i.test(t2.text), 'second call greets the known caller by name', t2.text.slice(0, 80))
 

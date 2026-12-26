@@ -91,18 +91,42 @@ export function book ({ phone, name, address, serviceId, zoneId, day, start, tec
   return job
 }
 
-export function reschedule ({ jobId, day, start }) {
-  const job = jobs.get(jobId)
-  if (!job) return { error: 'no such job' }
-  const clash = [...jobs.values()].find(j => j.id !== jobId && j.techId === job.techId && j.day === day && j.start === start)
-  if (clash) return { error: 'slot taken' }
-  job.day = day; job.start = start; job.status = 'rescheduled'
-  saveState()
-  return job
+// Models name jobs loosely ("J1", "the booking", or nothing). Resolve by id, then by caller's latest job.
+function findJob ({ jobId, phone }) {
+  const wanted = String(jobId || '').trim().toUpperCase()
+  if (wanted) {
+    const byId = jobs.get(wanted) || [...jobs.values()].find(j => j.id.toUpperCase() === wanted)
+    if (byId) return byId
+  }
+  if (phone) {
+    const mine = [...jobs.values()].filter(j => j.phone === phone).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    if (mine.length) return mine[0]
+  }
+  if (jobs.size === 1) return [...jobs.values()][0]
+  return null
 }
 
-export function dispatch ({ jobId }) {
-  const job = jobs.get(jobId)
+export function reschedule ({ jobId, phone, day, start }) {
+  const job = findJob({ jobId, phone })
+  if (!job) return { error: 'no such job', hint: 'pass job_id from book_job, or the caller phone' }
+  const clash = [...jobs.values()].find(j => j.id !== job.id && j.techId === job.techId && j.day === day && j.start === start)
+  if (clash) {
+    // Move the job to another qualified technician who is free at the new time instead of failing the caller.
+    const zone = zones.find(z => z.id === job.zoneId) || { techs: [] }
+    const svc = services.find(sv => sv.id === job.serviceId)
+    const free = technicians.find(t => zone.techs.includes(t.id) && (!svc || t.skills.includes(svc.skill)) &&
+      ![...jobs.values()].some(j => j.id !== job.id && j.techId === t.id && j.day === day && j.start === start))
+    if (free) job.techId = free.id
+    else return { error: 'slot taken', alternatives: slotsFor({ serviceId: job.serviceId, zoneId: job.zoneId, day, window: 'any' }) }
+  }
+  job.day = day; job.start = start; job.status = 'rescheduled'
+  job.techName = (technicians.find(t => t.id === job.techId) || {}).name || job.techName
+  saveState()
+  return { ...job, moved_to: `${day} ${start}` }
+}
+
+export function dispatch ({ jobId, phone }) {
+  const job = findJob({ jobId, phone })
   if (!job) return { error: 'no such job' }
   job.status = 'dispatched'
   saveState()
