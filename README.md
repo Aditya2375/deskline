@@ -46,7 +46,7 @@ The first boot creates and loads the knowledge index from `data/business.json` (
 
 ## Tests
 
-    npm test                     # 13 API-level checks: index, reset, booking, price, memory, injection, off-hours
+    npm test                     # 15 API-level checks: index, reset, booking, price, memory, reschedule, injection, off-hours
     node test/ui-flow.mjs        # drives the real page in headless Chrome: one call, booking, board
     node test/ui-two-calls.mjs   # the two-call memory demo
     node bench/turn.mjs          # latency percentiles

@@ -43,7 +43,7 @@ Voice AI
 ## Checklist before pressing submit
 
 - [ ] Repo is public, MIT licence visible, README renders with the screenshot.
-- [ ] `npm test` passes from a clean clone (13 checks).
+- [ ] `npm test` passes from a clean clone (15 checks).
 - [ ] Live link loads, index shows loaded, one call books a job.
 - [ ] Video is unlisted on YouTube and plays.
 - [ ] No secrets in the repo: `.env` gitignored, `.env.example` has placeholders only.
