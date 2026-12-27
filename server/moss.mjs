@@ -1,9 +1,22 @@
 import fs from 'node:fs'
 import { MossClient } from '@moss-js/moss'
 
-const env = Object.fromEntries(
-  fs.readFileSync(new URL('../.env', import.meta.url), 'utf8').trim().split('\n').map(l => l.split('='))
-)
+// Local runs read .env; hosted runs get the same two values as environment variables.
+function readEnv () {
+  const out = {}
+  try {
+    const text = fs.readFileSync(new URL('../.env', import.meta.url), 'utf8')
+    for (const line of text.split('\n')) {
+      const i = line.indexOf('=')
+      if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim()
+    }
+  } catch {}
+  for (const key of ['MOSS_PROJECT_ID', 'MOSS_PROJECT_KEY']) {
+    if (!out[key] && process.env[key]) out[key] = process.env[key]
+  }
+  return out
+}
+const env = readEnv()
 export const PROJECT_ID = env.MOSS_PROJECT_ID
 export const PROJECT_KEY = env.MOSS_PROJECT_KEY
 export const TOKEN = `${PROJECT_ID}:${PROJECT_KEY}`
