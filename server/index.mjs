@@ -81,6 +81,9 @@ const server = http.createServer(async (req, res) => {
     const send = (o) => res.write(`data: ${JSON.stringify(o)}\n\n`)
     const input = [...history.map(h => ({ role: h.role, content: h.content })), { role: 'user', content: text }]
     const caller = (payload.caller || '').toString().slice(0, 20)
+    // A hosted instance can be woken by a request before its boot-time load finished. Never answer
+    // a call with an unloaded index: retrieval would silently come back empty.
+    if (!indexStatus()) { try { await prewarm() } catch (e) {} }
     try {
       const out = await runTurn({ input, onEvent: send, caller, cache: payload.cache === 'off' ? 'off' : 'on' })
       send({ type: 'final', text: out.text, ttft: out.ttft })
@@ -96,4 +99,10 @@ const server = http.createServer(async (req, res) => {
   })
 })
 
-if (process.argv.includes('--serve')) server.listen(PORT, () => console.log(`deskline on :${PORT} project ${PROJECT_ID.slice(0, 8)}`))
+if (process.argv.includes('--serve')) {
+  server.listen(PORT, () => {
+    console.log(`deskline on :${PORT} project ${PROJECT_ID.slice(0, 8)}`)
+    // Load the index into this process at boot; the first caller should never pay for it.
+    prewarm().catch(() => {})
+  })
+}
