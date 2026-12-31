@@ -2,9 +2,15 @@
 
 A 24/7 voice front desk for home-services businesses, built on Moss Inference.
 
-A plumber misses a call at 9pm; the caller phones the next name on the list. Deskline answers instead: it triages the problem in Hinglish, quotes from the shop's own price book, offers real slots, books the job and puts it on a dispatch board. The first word comes back in about 90 ms, because retrieval runs inside the server process and inference runs beside it.
+A plumber misses a call at 9pm; the caller phones the next name on the list. Deskline answers instead: it triages the problem in Hinglish, quotes from the shop's own price book, offers real slots, books the job and puts it on a dispatch board. The first word comes back in about a tenth of a second, because retrieval runs inside the server process and inference runs beside it.
 
 Built for the Moss Inference Hackathon 2027, Voice AI track.
+
+- **Live demo:** https://deskline-cenu.onrender.com
+- **Demo video, 50 seconds:** https://deskline-cenu.onrender.com/deskline-demo.mp4
+- **How it works, in words you can say out loud:** [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)
+
+The live build runs on a free instance, so the first visit after a quiet spell waits about 15 seconds while it boots.
 
 ![Deskline](docs/screenshot.png)
 
@@ -13,21 +19,24 @@ Built for the Moss Inference Hackathon 2027, Voice AI track.
 - **Voice loop** in the browser: Web Speech ASR with live interim transcript, replies spoken sentence by sentence as they stream, interrupt (space or the call button cuts the agent off and starts listening), and a text box plus a scripted two-call replay for rooms where a mic will not work.
 - **Latency strip** with four separate numbers: ASR final, retrieval, first token, whole turn. They are measured, not decorative.
 - **Agent server** (Node, no framework): a Moss knowledge index loaded at boot, a Moss session per live call, a customer memory index across calls, one streamed `moss/fastlane-1` call per turn with function tools.
-- **Seven tools** that write real state: `prepare_visit`, `check_availability`, `quote_job`, `book_job` (idempotent on caller plus slot), `reschedule_job`, `dispatch_technician`, `lookup_customer`, `escalate_to_human`.
+- **Eight tools** that write real state: `prepare_visit`, `check_availability`, `quote_job`, `book_job` (idempotent on caller plus slot), `reschedule_job`, `dispatch_technician`, `lookup_customer`, `escalate_to_human`.
 - **Dispatch board** that reflects server state, with job, technician, slot and price.
 
 ## Measured
 
-From this machine, 26 Dec 2026, reply cache disabled, warm connection, 10 turns per class:
+Deployed build, free shared CPU, 28 Dec 2026, reply cache disabled, five turns per class:
 
 | What | p50 | p95 |
 | --- | --- | --- |
-| In-process retrieval | 4.7-6.4 ms | 5.1-8.2 ms |
-| Time to first token | 102-106 ms | 140-161 ms |
-| Whole answer, no tools | 184 ms | 301 ms |
-| Whole turn, one tool round | 869 ms | 988 ms |
+| First token, no tool call | 114 ms | 136 ms |
+| First token, prices and books | 149 ms | 180 ms |
+| In-process retrieval | 7 ms | 50 ms |
+| Whole answer, no tools | 304 ms | 369 ms |
+| Whole turn, one tool round | 1.27 s | 1.39 s |
 
-Numbers move a few milliseconds run to run; the first token has landed between 91 and 106 ms p50 across runs this week, always under the 200 ms the hackathon asks for.
+Same code on a developer machine: first token 91 to 128 ms p50, retrieval 5 to 7 ms.
+
+Numbers move run to run, and the free instance is slower than a laptop. The first token has stayed under the 200 ms the hackathon asks for in every run this week, and the browser client shows the four numbers per turn so the claim can be checked rather than trusted.
 
 The cold first call after idle is about 1.3 s, because of TLS setup and a cold prefix cache. The server prewarms at boot and on the first page load; the UI tells you which state you are in.
 
