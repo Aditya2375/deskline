@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deskline — a 24/7 voice front desk on Moss Inference</title>
+<meta name="description" content="Deskline answers the call a home-services business misses at 9pm: triage, price from the shop's own book, real slots, booking, dispatch. Built on Moss Inference." />
+<style>
+  :root { --bg:#0f1216; --panel:#161b22; --line:#232b36; --ink:#e8eef5; --dim:#8b98a8; --green:#5fd08a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 24px 72px; }
+  h1 { font-size: 44px; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .sub { color: var(--dim); font-size: 19px; margin: 0 0 6px; }
+  .tag { display:inline-block; color:var(--green); font-size:14px; letter-spacing:.04em; text-transform:uppercase; margin-bottom:18px; }
+  p { margin: 0 0 14px; }
+  video { width:100%; height:auto; border-radius: 12px; border:1px solid var(--line); background:#000; display:block; margin: 22px 0 10px; }
+  .caption { color: var(--dim); font-size: 13.5px; margin-bottom: 28px; }
+  .links { display:flex; flex-wrap:wrap; gap:10px; margin: 0 0 34px; }
+  .links a { display:inline-block; padding: 10px 16px; border:1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration:none; font-size:15px; background: var(--panel); }
+  .links a.primary { background: #1f7a4d; border-color:#1f7a4d; }
+  .links a:hover { border-color: var(--green); }
+  h2 { font-size: 20px; margin: 34px 0 12px; }
+  table { width:100%; border-collapse: collapse; font-size:15px; }
+  th, td { text-align:left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 600; font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
+  code { background:#1b2230; padding: 2px 6px; border-radius: 5px; font-size: 14px; }
+  .note { color: var(--dim); font-size: 14px; }
+  footer { margin-top: 44px; color: var(--dim); font-size: 14px; border-top:1px solid var(--line); padding-top:18px; }
+  a { color: var(--green); }
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">Moss Inference Hackathon 2027 · Voice AI</div>
+  <h1>Deskline</h1>
+  <p class="sub">A 24/7 voice front desk for home-services businesses.</p>
+
+  <p>A plumber misses a call at 9pm and the caller phones the next name on the list. Deskline answers instead: it triages the problem in Hinglish, quotes from the shop's own price book, offers real slots, books the job, and puts it on a dispatch board. It remembers the caller the next time, without being told anything.</p>
+
+  <video controls preload="metadata" playsinline>
+    <source src="deskline-demo.mp4" type="video/mp4" />
+    <a href="deskline-demo.mp4">Download the demo video</a>
+  </video>
+  <div class="caption">Fifty seconds, recorded against the live build: a geyser call, priced and booked, then moved to 5pm. No narration, captions explain each step.</div>
+
+  <div class="links">
+    <a class="primary" href="https://deskline-cenu.onrender.com">Open the live app</a>
+    <a href="https://github.com/Aditya2375/deskline">Source on GitHub</a>
+    <a href="https://github.com/Aditya2375/deskline/blob/main/docs/PRD-copilot.md">PRD</a>
+    <a href="https://github.com/Aditya2375/deskline/blob/main/docs/WALKTHROUGH.md">How it works</a>
+  </div>
+
+  <h2>Measured on the deployed build</h2>
+  <table>
+    <thead><tr><th>What</th><th>p50</th><th>p95</th></tr></thead>
+    <tbody>
+      <tr><td>First token, no tool call</td><td>114 ms</td><td>136 ms</td></tr>
+      <tr><td>First token, prices and books</td><td>149 ms</td><td>180 ms</td></tr>
+      <tr><td>In-process retrieval</td><td>7 ms</td><td>50 ms</td></tr>
+      <tr><td>Whole answer, no tools</td><td>304 ms</td><td>369 ms</td></tr>
+      <tr><td>Whole turn, one tool round</td><td>1.27 s</td><td>1.39 s</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Free shared CPU, five turns per class, reply cache disabled. The same code on a laptop: first token 91 to 128 ms p50, retrieval 5 to 7 ms. The app prints four numbers per turn so the claim can be checked rather than trusted.</p>
+
+  <h2>Why it is fast</h2>
+  <p>The Moss knowledge index is loaded into the server process at boot, so retrieval is a function call, not a round trip to a vector database. Inference runs beside that index, so a turn is one network hop instead of three. A second index holds one document per caller for memory across calls, and every live call opens a Moss session for earlier-in-call recall.</p>
+
+  <h2>What is real, and what is not</h2>
+  <p>Real: the voice loop in the browser, eight tools that write state, prices and slots that only ever come from a tool, a dispatch board that reflects the server, and memory across calls.</p>
+  <p class="note">Not real: no telephony, so the call happens in the browser; no authentication on the board; no payments; interrupt is the space bar or the call button, not voice activity detection; state lives in a JSON file, not a database.</p>
+
+  <footer>
+    Built by Aditya Kulkarni for the Moss Inference Hackathon 2027, Voice AI track. MIT licensed. The live app runs on a free instance, so the first visit after a quiet spell waits about fifteen seconds while it boots.
+  </footer>
+</main>
+</body>
+</html>
